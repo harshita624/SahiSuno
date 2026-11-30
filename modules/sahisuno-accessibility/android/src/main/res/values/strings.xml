@@ -1,0 +1,3 @@
+<resources>
+  <string name="sahisuno_accessibility_description">When enabled, SahiSuno can read visible screen labels and capture a screen image after you ask for help. A floating shortcut is optional.</string>
+</resources>

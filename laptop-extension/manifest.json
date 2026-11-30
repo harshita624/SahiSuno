@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SahiSuno — screen companion",
+  "version": "0.1.0",
+  "description": "A voice-first helper beside the browser tab you choose.",
+  "minimum_chrome_version": "114",
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
+  "host_permissions": ["http://localhost:8787/*", "http://127.0.0.1:8787/*"],
+  "commands": {
+    "toggle-microphone": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Start or stop the SahiSuno microphone"
+    }
+  },
+  "background": { "service_worker": "service-worker.js" },
+  "action": { "default_title": "Open SahiSuno" },
+  "side_panel": { "default_path": "panel.html" }
+}

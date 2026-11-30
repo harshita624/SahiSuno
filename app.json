@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "SahiSuno",
+    "slug": "sahisuno",
+    "scheme": "sahisuno",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "bundleIdentifier": "com.sahisuno.app" },
+    "android": { "package": "com.sahisuno.app" },
+    "splash": { "backgroundColor": "#F7F5EF", "resizeMode": "contain" },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow SahiSuno to listen when you tap the microphone.",
+          "speechRecognitionPermission": "Allow SahiSuno to transcribe your spoken requests."
+        }
+      ],
+      [
+        "react-native-nitro-screen-recorder",
+        {
+          "enableCameraPermission": false,
+          "enableMicrophonePermission": false,
+          "iosBroadcastExtensionTargetName": "ScreenRecorder",
+          "iosAppGroupIdentifier": "group.com.sahisuno.app.screenrecording",
+          "iosExtensionBundleIdentifier": "com.sahisuno.app.BroadcastExtension"
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

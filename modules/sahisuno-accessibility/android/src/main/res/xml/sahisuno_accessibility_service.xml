@@ -1,0 +1,8 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/sahisuno_accessibility_description"
+  android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+  android:accessibilityFeedbackType="feedbackGeneric"
+  android:notificationTimeout="250"
+  android:canRetrieveWindowContent="true"
+  android:canTakeScreenshot="true"
+  android:accessibilityFlags="flagReportViewIds" />

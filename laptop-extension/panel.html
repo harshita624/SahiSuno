@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SahiSuno</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div class="brand-copy"><strong>SahiSuno</strong><span>Screen companion</span></div>
+        <span id="status-pill" class="status-pill">Ready</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">RIGHT HERE WITH YOU</p>
+        <h1>What are you trying to do?</h1>
+        <p class="subtle">Ask in your own words. I’ll look at this tab only after you start.</p>
+      </section>
+
+      <section id="permission-card" class="permission-card">
+        <div class="permission-icon" aria-hidden="true">◉</div>
+        <div class="permission-copy">
+          <strong>Stay with this tab</strong>
+          <span>Screen and page text are shared with your configured AI service while the companion is on.</span>
+        </div>
+        <button id="toggle-live" class="toggle" role="switch" aria-checked="false" aria-label="Start screen companion"><span></span></button>
+      </section>
+
+      <section id="latest-card" class="latest-card hidden" aria-live="polite">
+        <div class="latest-label"><span class="pulse-dot"></span><span>Looking at this tab</span></div>
+        <p id="latest-answer">Tell me what you need and I’ll help one step at a time.</p>
+        <button id="do-action" class="action-button hidden">Do this step</button>
+      </section>
+
+      <section id="conversation" class="conversation" aria-live="polite"></section>
+      <div id="error-banner" class="error-banner hidden" role="status"></div>
+
+      <footer class="composer">
+        <button id="voice-button" class="voice-button" aria-label="Start voice conversation" title="Start voice conversation · Alt+Shift+M"><span class="mic-glyph">♩</span></button>
+        <textarea id="ask-input" rows="1" placeholder="Ask for help with this page…" aria-label="Ask SahiSuno"></textarea>
+        <button id="send-button" class="send-button" aria-label="Send request">↑</button>
+      </footer>
+      <p class="footer-note">Your screen is shared only while the switch is on. Stop any time. <span>Alt+Shift+M toggles the mic while this panel is open.</span></p>
+    </main>
+    <script src="panel.js"></script>
+  </body>
+</html>

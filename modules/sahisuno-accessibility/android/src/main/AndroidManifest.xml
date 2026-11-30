@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <service
+      android:name="com.sahisuno.accessibility.SahiSunoAccessibilityService"
+      android:label="SahiSuno screen companion"
+      android:description="Reads the current screen and offers an optional floating shortcut when you enable it."
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/sahisuno_accessibility_service" />
+    </service>
+  </application>
+</manifest>

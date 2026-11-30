@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f5ef" />
+    <title>SahiSuno · Voice-first screen guide</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/polish.css" />
+    <link rel="stylesheet" href="/privacy.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">S</span><div><div class="brand-name">SahiSuno</div><div class="brand-tag">YOUR PATIENT SCREEN GUIDE</div></div></div>
+        <div class="top-actions"><span class="demo-pill"><i></i> Live screen guide</span><label class="language-select"><span class="sr-only">Assistant language</span><select id="language"><option value="en-US">English</option><option value="hi-IN">हिन्दी</option><option value="or-IN">ଓଡ଼ିଆ</option><option value="bn-IN">বাংলা</option><option value="ta-IN">தமிழ்</option><option value="te-IN">తెలుగు</option><option value="kn-IN">ಕನ್ನಡ</option><option value="ml-IN">മലയാളം</option><option value="mr-IN">मराठी</option><option value="gu-IN">ગુજરાતી</option><option value="pa-IN">ਪੰਜਾਬੀ</option><option value="as-IN">অসমীয়া</option><option value="ur-IN">اردو</option></select></label></div>
+      </header>
+
+      <section class="welcome-row">
+        <div><p class="eyebrow">A little help, right when you need it</p><h1>Let’s look together.</h1><p class="subhead">Share a screen and speak naturally. SahiSuno watches for changes and explains what it sees.</p></div>
+        <div class="local-note"><span class="local-icon">✦</span><div><strong>You stay in control</strong><small>Your chosen screen is sent to AI only while sharing. Stop sharing at any time.</small></div></div>
+      </section>
+
+      <section class="work-area" aria-label="SahiSuno live screen assistant">
+        <section class="screen-card" aria-label="Shared screen preview">
+          <div class="panel-heading"><div><span class="eyebrow">YOUR SHARED SCREEN</span><h2 id="screen-title">Nothing is being shared</h2></div><span id="screen-badge" class="screen-badge"><i></i> Not sharing</span></div>
+          <div id="screen-stage" class="screen-stage">
+            <video id="screen-preview" autoplay muted playsinline hidden></video>
+            <div id="screen-placeholder" class="screen-placeholder"><span class="screen-placeholder-icon">▣</span><h3>Choose a screen to begin</h3><p>Your browser will ask which screen or app window SahiSuno can see.</p><button id="share-screen" class="share-button" type="button"><span>▣</span> Share my screen</button></div>
+            <div id="screen-overlay" class="screen-overlay" hidden><span class="live-dot"></span><span>Live preview</span></div>
+          </div>
+          <div class="screen-controls"><div><strong id="screen-status">Ready when you are</strong><small id="screen-detail">Choose a screen, then SahiSuno will watch for changes.</small></div><button id="stop-screen" class="stop-share" type="button" hidden>Stop sharing</button></div>
+          <p class="privacy-footnote">Only the screen you select is shared. Frames are analyzed while sharing is active and are not saved by this demo.</p>
+        </section>
+
+        <section class="coach-card" aria-label="Voice assistant conversation">
+          <div class="coach-heading"><div class="coach-avatar"><span>✦</span></div><div><h2>Your guide</h2><p id="voice-status">Share a screen, then tap the microphone to talk.</p></div><button id="clear-chat" class="icon-button" title="History and privacy" aria-label="History and privacy">☷</button></div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div id="coach-actions" class="coach-actions" aria-label="Learning feedback" hidden><span>How did that step go?</span><button id="tried-step" type="button">I tried it</button><button id="stuck-step" type="button">I’m stuck</button></div>
+          <div class="voice-controls"><button id="mic-button" class="mic-button" type="button" aria-label="Start voice conversation" title="Start voice conversation · press M when this page is active"><svg class="mic-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg><span class="mic-ripple"></span></button><div class="voice-copy"><strong>Talk to SahiSuno</strong><small id="heard-feedback">Microphone off · tap the mic to start</small></div><button id="float-mic" class="float-mic" type="button" title="Keep a small microphone control above your other windows">Float mic</button></div>
+          <form id="typed-form" class="typed-composer"><input id="typed-input" autocomplete="off" placeholder="Or type a question about your screen…" aria-label="Type a question about your screen"/><button type="submit" aria-label="Send typed question">↑</button></form>
+          <p class="voice-footnote">Speak or type · press <kbd>M</kbd> to toggle the mic while this page is active.</p>
+        </section>
+      </section>
+      <footer class="footer"><span><b>SahiSuno</b> · Speak naturally. Learn at your pace.</span><span>Live visual guidance · You control sharing</span></footer>
+    </main>
+    <dialog id="privacy-dialog" class="privacy-dialog" aria-labelledby="privacy-title">
+      <form method="dialog" class="privacy-dialog-head"><div><span class="eyebrow">YOUR CONTROL</span><h2 id="privacy-title">History &amp; privacy</h2></div><button class="icon-button" aria-label="Close">×</button></form>
+      <p class="privacy-copy">Chat text is saved only in this browser on this device, so SahiSuno can remember what you were working on. It is not synced to an account. While screen sharing, changed frames may be sent to Groq for guidance; recent conversation context may be included so the guide can follow your task.</p>
+      <p class="privacy-copy">Screen images are never saved in chat history. Stop sharing to end screen capture. Avoid sharing passwords, payment details, or one-time codes.</p>
+      <label class="privacy-toggle"><span><strong>Save chat history on this device</strong><small>Turn off to remove saved chat and stop saving future turns.</small></span><input id="save-history" type="checkbox" checked></label>
+      <div class="privacy-actions"><button id="erase-history" class="erase-button" type="button">Erase chat history</button><form method="dialog"><button class="privacy-done" type="submit">Done</button></form></div>
+    </dialog>
+    <script src="/app.js"></script>
+  </body>
+</html>

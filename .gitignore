@@ -1,0 +1,23 @@
+node_modules/
+.expo/
+dist/
+web-build/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Android local credentials and generated output
+*.keystore
+*.jks
+**/.gradle/
+android/**/build/
+modules/**/android/**/build/
+*.apk
+*.aab
+
+# OS and local logs
+.DS_Store
+Thumbs.db
+npm-debug.log*
