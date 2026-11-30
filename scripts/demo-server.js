@@ -9,15 +9,16 @@ if (fs.existsSync(envFile)) {
   const { parseEnv } = require('node:util');
   const localConfig = parseEnv(fs.readFileSync(envFile, 'utf8'));
   for (const [name, value] of Object.entries(localConfig)) {
-    if (value !== '' || process.env[name] == null) process.env[name] = value;
+    if (process.env[name] == null || process.env[name] === '') process.env[name] = value;
   }
 }
 const handleAssistantRequest = require('../server/assistant-server.js');
 
 const root = path.join(projectRoot, 'demo');
-const firstPort = Number(process.env.DEMO_PORT || 4176);
+const firstPort = Number(process.env.DEMO_PORT || process.env.PORT || 4176);
 const lastPort = Math.min(firstPort + 30, 65535);
-const host = process.env.DEMO_HOST || '127.0.0.1';
+const defaultHost = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+const host = process.env.DEMO_HOST || process.env.HOST || defaultHost;
 const openBrowser = process.argv.includes('--open');
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 

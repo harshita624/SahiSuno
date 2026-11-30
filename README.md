@@ -10,7 +10,7 @@ This voice-first visual demo uses the Groq vision API. Keep `.env` local and nev
 
 1. Double-click `Open-SahiSuno-Demo.bat` in this project folder, or run `npm run demo` in a terminal.
 2. The launcher opens the demo. When using the terminal, open the URL printed there (normally `http://127.0.0.1:4176`). If that port is busy, the server tries the next available port and prints its URL.
-3. Click **Share my screen**, choose a screen or app window, and approve the browser prompt. SahiSuno checks for meaningful visual changes while that share remains active, with a short minimum gap between automatic checks to stay within provider limits.
+3. Click **Share my screen**, choose a screen or app window, and approve the browser prompt. SahiSuno watches for meaningful changes locally and queues AI checks at a conservative maximum of two screen requests per minute for the demo's default Groq input-token quota. If a limit is reached, sharing and the microphone stay on while the latest question waits for a retry.
 4. Tap the microphone and ask a question aloud, or type it in the fallback box. The answer is based on the current shared screen and is spoken back.
 5. Click **Stop sharing** to stop capture and analysis. Change the language selector to English, Hindi, Odia, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Assamese, or Urdu.
 
@@ -25,6 +25,10 @@ The browser requires an explicit screen choice and permission each time; the app
 3. For the native Expo app, run `npm run web`. For the separate voice-first screen demo, run `npm run demo` or double-click `Open-SahiSuno-Demo.bat`. For mobile, run `npm run android` or `npm run ios` to generate and launch a development build.
 
 The project uses Expo Router, AsyncStorage for local preferences and learning progress, Expo Speech for spoken responses, and speech recognition for hands-free voice turns. Android screen reading is a local Expo module and needs a native development build; Expo Go cannot load it.
+
+## Deployment
+
+The standalone web screen guide can run as a Node web service with `npm ci` and `npm run demo`. Set `NODE_ENV=production` and `GROQ_API_KEY` in the host environment; the service uses the host-provided `PORT` and binds to `0.0.0.0`. Read [docs/deployment.md](docs/deployment.md) before publishing a public link, especially its API abuse and quota protections.
 
 ## Voice and live screen coaching
 

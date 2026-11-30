@@ -23,6 +23,10 @@ const saveHistoryToggle = document.querySelector('#save-history');
 const HISTORY_KEY = 'sahisuno.demo.chat.v1';
 const HISTORY_PREF_KEY = 'sahisuno.demo.save-history.v1';
 const LANGUAGE_KEY = 'sahisuno.demo.language.v1';
+const VISION_RATE_WINDOW_MS = 60_000;
+// Qwen vision charges a fixed 2,048 input tokens for each image. Two checks
+// per minute leaves room under the demo's 7K input-token quota for prompt text.
+const MAX_VISION_REQUESTS_PER_MINUTE = 2;
 const LANGUAGE_NAMES = {
   'en-US': 'English', 'hi-IN': 'Hindi', 'or-IN': 'Odia', 'bn-IN': 'Bengali',
   'ta-IN': 'Tamil', 'te-IN': 'Telugu', 'kn-IN': 'Kannada', 'ml-IN': 'Malayalam',
@@ -48,8 +52,8 @@ const state = {
   autoObserveTimer: null,
   retryTimer: null,
   pendingRetry: null,
-  rateNoticeShown: false,
   lastAutoRequestAt: 0,
+  visionRequestTimes: [],
   lastSignature: null,
   lastAnswer: '',
   lastError: '',
@@ -413,12 +417,44 @@ function screenChanged(signature) {
   return changed;
 }
 
+function pruneVisionRequestTimes(now = Date.now()) {
+  state.visionRequestTimes = state.visionRequestTimes.filter((time) => now - time < VISION_RATE_WINDOW_MS);
+}
+
+function queueVisionRetry(question, observeOnly, waitMs) {
+  if (state.retryTimer) clearTimeout(state.retryTimer);
+  const waitSeconds = Math.max(1, Math.ceil(waitMs / 1000));
+  state.pendingRetry = { question, observeOnly };
+  state.retryDueAt = Date.now() + waitSeconds * 1000;
+  state.lastSignature = null;
+  screenStatus.textContent = phrase(`AI is pacing screen checks · next check in about ${waitSeconds}s`, `AI स्क्रीन जाँच को धीमा कर रहा है · लगभग ${waitSeconds} सेकंड में अगली जाँच`, `AI ସ୍କ୍ରିନ୍ ଯାଞ୍ଚକୁ ଧୀର କରୁଛି · ପ୍ରାୟ ${waitSeconds} ସେକେଣ୍ଡରେ ପରବର୍ତ୍ତୀ ଯାଞ୍ଚ`);
+  screenDetail.textContent = phrase('Screen sharing and the microphone stay on. Your latest question is queued.', 'स्क्रीन साझा करना और माइक चालू रहेंगे। आपका नया सवाल कतार में है।', 'ସ୍କ୍ରିନ୍ ସେୟାର୍ ଏବଂ ମାଇକ୍ ଚାଲୁ ରହିବ। ଆପଣଙ୍କ ନୂଆ ପ୍ରଶ୍ନ ଅପେକ୍ଷାରେ ଅଛି।');
+  state.retryTimer = setTimeout(() => {
+    state.retryTimer = null;
+    state.retryDueAt = 0;
+    const pending = state.pendingRetry;
+    state.pendingRetry = null;
+    if (!state.stream || !pending) return;
+    if (pending.observeOnly) askVision('Check this screen for progress. Give one next step if it changed; reply SAME if it did not.', true);
+    else askVision(pending.question, false);
+  }, waitSeconds * 1000);
+  if (state.voiceMode && !state.speaking && !state.processing && !state.recognition) startRecognition();
+}
+
 async function askVision(question, observeOnly = false) {
   if (!state.stream || state.processing || !state.visionReady) return;
+  const now = Date.now();
+  pruneVisionRequestTimes(now);
+  if (state.visionRequestTimes.length >= MAX_VISION_REQUESTS_PER_MINUTE) {
+    const waitMs = Math.max(1000, state.visionRequestTimes[0] + VISION_RATE_WINDOW_MS + 500 - now);
+    queueVisionRetry(question, observeOnly, waitMs);
+    return;
+  }
   const image = captureFrame();
   if (!image) return;
   state.processing = true;
   state.lastAutoRequestAt = Date.now();
+  state.visionRequestTimes.push(Date.now());
   updateVoiceStatus();
   screenStatus.textContent = observeOnly ? phrase('Checking a screen change…', 'स्क्रीन में बदलाव देख रहा हूँ…', 'ସ୍କ୍ରିନ୍ ପରିବର୍ତ୍ତନ ଯାଞ୍ଚ କରୁଛି…') : phrase('Answering from your screen…', 'आपकी स्क्रीन देखकर जवाब दे रहा हूँ…', 'ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଦେଖି ଉତ୍ତର ଦେଉଛି…');
   try {
@@ -427,12 +463,12 @@ async function askVision(question, observeOnly = false) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question: observeOnly
-          ? 'Watch the shared screen and continue the user’s active task from the conversation. Compare the current screen with the last action you told the user to take. If a menu, dialog, page, or confirmation related to that task is now visible, treat this as progress: name what appeared and give the next safe step using its exact visible label. Do not repeat the last instruction and do not reply SAME when task progress is visible. Reply exactly SAME only when the screen is unchanged or the change is unrelated and there is no useful guidance.'
+          ? 'Check this screen for progress on the active task. If it changed, name what changed and give one safe next step using its visible label. Reply SAME only if nothing relevant changed.'
           : question,
         observeOnly,
         learningMode: !observeOnly,
         language: languageName(),
-        conversation: state.turns.slice(-8).map((turn) => ({ ...turn, text: String(turn.text || '').slice(0, 500) })),
+        conversation: state.turns.slice(-4).map((turn) => ({ ...turn, text: String(turn.text || '').slice(0, 260) })),
         image,
       }),
     });
@@ -455,34 +491,12 @@ async function askVision(question, observeOnly = false) {
       rememberTurn('assistant', emptyReply);
     }
     state.lastError = '';
-    state.rateNoticeShown = false;
     state.lastErrorShown = false;
     screenStatus.textContent = phrase('Watching for the next change', 'अगले बदलाव को देख रहा हूँ', 'ପରବର୍ତ୍ତୀ ପରିବର୍ତ୍ତନକୁ ଦେଖୁଛି');
   } catch (error) {
     if (error.status === 429) {
       const waitSeconds = Math.min(90, Math.max(3, Math.ceil(error.retryAfterSeconds || 5) + 1));
-      if (state.retryTimer) clearTimeout(state.retryTimer);
-      state.pendingRetry = { question, observeOnly };
-      state.lastSignature = null;
-      state.retryDueAt = Date.now() + waitSeconds * 1000;
-      screenStatus.textContent = phrase(`Brief pause · retrying in ${waitSeconds}s`, `थोड़ा विराम · ${waitSeconds} सेकंड में फिर कोशिश`, `ସାମାନ୍ୟ ବିରତି · ${waitSeconds} ସେକେଣ୍ଡରେ ପୁଣି ଚେଷ୍ଟା`);
-      screenDetail.textContent = phrase('Your screen question is saved. I’ll retry automatically.', 'आपका सवाल सुरक्षित है। मैं अपने-आप फिर कोशिश करूँगा।', 'ଆପଣଙ୍କ ପ୍ରଶ୍ନ ସଞ୍ଚିତ ହୋଇଛି। ମୁଁ ନିଜେ ପୁଣି ଚେଷ୍ଟା କରିବି।');
-      if (!observeOnly && !state.rateNoticeShown) {
-        const notice = phrase('I need a brief pause. I’ll retry your question automatically.', 'मुझे थोड़ा रुकना होगा। मैं आपके सवाल का जवाब अपने-आप फिर कोशिश करके दूँगा।', 'ମୋତେ ଟିକେ ବିରତି ଦରକାର। ଆପଣଙ୍କ ପ୍ରଶ୍ନର ଉତ୍ତର ପାଇଁ ମୁଁ ନିଜେ ପୁଣି ଚେଷ୍ଟା କରିବି।');
-        addMessage('assistant', notice, state.voiceMode);
-        rememberTurn('assistant', notice);
-        state.rateNoticeShown = true;
-      }
-      state.retryTimer = setTimeout(() => {
-        state.retryTimer = null;
-        state.retryDueAt = 0;
-        const pending = state.pendingRetry;
-        state.pendingRetry = null;
-        if (!state.stream || !pending) return;
-        state.lastSignature = null;
-        if (pending.observeOnly) askVision('Observe the shared screen.', true);
-        else askVision(pending.question, false);
-      }, waitSeconds * 1000);
+      queueVisionRetry(question, observeOnly, waitSeconds * 1000);
     } else if (error.status === 401 || error.status === 403) {
       state.visionReady = false;
       const speakAuthError = state.voiceMode;
@@ -578,7 +592,6 @@ function stopScreenShare(announce = true) {
   state.retryTimer = null;
   state.retryDueAt = 0;
   state.pendingRetry = null;
-  state.rateNoticeShown = false;
   if (state.stream) state.stream.getTracks().forEach((track) => track.stop());
   state.stream = null;
   state.lastSignature = null;

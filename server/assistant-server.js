@@ -1,10 +1,12 @@
 const http = require('node:http');
 
 const port = Number(process.env.SAHISUNO_ASSISTANT_PORT || process.env.PORT || 8787);
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 const apiKey = process.env.GROQ_API_KEY;
 const model = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
 const apiBase = 'https://api.groq.com/openai/v1';
+const production = process.env.NODE_ENV === 'production';
+const allowedOrigins = new Set(String(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean));
 const instructions = [
   'You are SahiSuno, a patient multilingual digital independence coach for older adults and first-time smartphone users.',
   'Reply in the user selected language. Use simple, warm, short spoken sentences.',
@@ -16,8 +18,28 @@ const instructions = [
 ].join(' ');
 
 function send(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
   res.end(JSON.stringify(body));
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  if (!production && allowedOrigins.size === 0) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  } else if (allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  } else {
+    return;
+  }
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
 }
 
 function durationSeconds(value) {
@@ -30,6 +52,7 @@ function durationSeconds(value) {
 }
 
 async function handleAssistantRequest(req, res) {
+  applyCors(req, res);
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ready: Boolean(apiKey), service: 'sahisuno-assistant' });
   if (req.method !== 'POST' || !['/assistant/answer', '/screen/answer', '/browser/coach'].includes(req.url)) return send(res, 404, { error: 'Route not found.' });
@@ -46,23 +69,23 @@ async function handleAssistantRequest(req, res) {
     const screenMode = req.url === '/screen/answer';
     const browserMode = req.url === '/browser/coach';
     const screenInstruction = observeOnly
-      ? 'This is an automatic check of a screen the user chose to share. Continue their active task from recent conversation. Compare this screen with your most recent instruction: when a related menu, dialog, page, or confirmation is visible, treat it as progress, name it, and give the next safe step using its exact visible label. Do not repeat the previous instruction. Reply exactly SAME only when the screen is unchanged or unrelated and no useful guidance is needed.'
+      ? 'Automatic screen check: continue the active task from recent turns. If this screen shows progress, name it and give one safe next step using a visible label. Do not repeat the last step. Reply exactly SAME only if there is no relevant change.'
       : 'The user asked a spoken question about their shared screen. Answer that question using only visible information. Read visible text when useful and give a calm, concise answer.';
     const learningInstruction = learningMode && screenMode && !observeOnly
-      ? 'Learning loop is active. Teach the user to do the task themselves: give one visible action at a time, identify the exact control, and add one brief plain-language reason for that action. When the user says they tried it, verify the result from the current screen before claiming success. If the screen is ambiguous, ask one simple confirmation. When they say they are stuck, use the current screen and recent turns to diagnose the mismatch, then offer one safe recovery step without repeating the same instruction. Never take over or claim to tap.'
+      ? 'Teach rather than take over: give one visible action and a brief reason. If the user tried it, verify the result from the image before claiming success. If stuck, diagnose from the screen and offer one different safe step. Ask one short clarification only if needed.'
       : '';
-    const userText = `Language: ${language}. ${screenMode ? `${screenInstruction} ` : ''}${learningInstruction} ${browserMode ? `You are assisting inside a browser. Give one clear next step. If one harmless, reversible click would directly advance the user's requested task, also name the exact visible control text as targetText. Never recommend clicks for payments, purchases, sending, deleting, submitting, permissions, credentials, or other consequential actions. Return only JSON with keys answer (string), targetText (string or null). Page context: ${String(pageContext).slice(0, 10000)}. ` : ''}User says: ${question}`;
+    const userText = `Language: ${language}. ${screenMode ? `${screenInstruction} ` : ''}${learningInstruction} ${browserMode ? `You are assisting inside a browser. Give one clear next step. Only suggest a harmless, reversible click and return its exact visible text as targetText; never suggest clicks for consequential actions. Return JSON with answer and targetText. Page context: ${String(pageContext).slice(0, 10000)}. ` : ''}User says: ${question}`;
     const userContent = [{ type: 'text', text: userText }];
     if (image) userContent.push({ type: 'image_url', image_url: { url: image } });
     const messages = [
       { role: 'system', content: instructions },
-      ...conversation.slice(-8).map((item) => ({ role: item.from === 'assistant' ? 'assistant' : 'user', content: String(item.text || '').slice(0, 500) })),
+      ...conversation.slice(screenMode ? -4 : -8).map((item) => ({ role: item.from === 'assistant' ? 'assistant' : 'user', content: String(item.text || '').slice(0, screenMode ? 260 : 500) })),
       { role: 'user', content: userContent },
     ];
     const upstream = await fetch(`${apiBase}/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_completion_tokens: 180, stream: false }),
+      body: JSON.stringify({ model, messages, max_completion_tokens: 140, stream: false }),
     });
     const payload = await upstream.json();
     if (!upstream.ok) {
