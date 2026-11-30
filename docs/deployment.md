@@ -14,6 +14,19 @@ This project has multiple surfaces. `npm run demo` deploys the standalone browse
 - Do not upload `.env`; use `.env.example` only as a variable-name reference.
 - Serve over HTTPS. Browser screen capture and microphone access require a secure origin (localhost is allowed for local development).
 
+## Vercel
+
+The repository now includes a Vercel configuration: it serves `demo/` at the site root and exposes the health and screen-answer API routes as Node.js Functions. Vercel's Node runtime discovers functions under the root `api/` directory; the regular local `npm run demo` listener is not the Vercel entry point.
+
+In the Vercel project settings:
+
+1. Set the **Root Directory** to the repository root, not `demo/`.
+2. Set the framework preset to **Other**. The checked-in `vercel.json` selects the static `demo/` output and configures the API functions.
+3. Add `GROQ_API_KEY` as an encrypted environment variable. Add `GROQ_MODEL` only if you want to override the default.
+4. Redeploy after saving the settings.
+
+The API route files are `api/health.js` and `api/screen/answer.js`. Vercel functions use the `GROQ_API_KEY` environment variable at runtime; no key belongs in client code or Git.
+
 For a separate Android or extension client, set its backend URL to the deployed HTTPS service and add the exact client origin to `CORS_ORIGINS` as a comma-separated list. Do not use `*` for production origins.
 
 ## Required before making the link public
